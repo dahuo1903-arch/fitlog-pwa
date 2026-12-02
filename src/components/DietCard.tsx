@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { NutritionFeedbackPanel } from "@/components/NutritionFeedbackPanel";
 import type { DailyLogDTO } from "@/types/fitness";
 
 interface DietCardProps {
@@ -855,6 +856,14 @@ export function DietCard({
           今天还没有饮食记录，点“语音”说一句吃了什么即可。
         </p>
       )}
+
+      {/* 今日微量元素缺口与营养科普反馈 */}
+      <NutritionFeedbackPanel
+        daily={daily}
+        geminiConfigured={geminiConfigured}
+        onDailyUpdated={onDailyUpdated}
+        onNotice={onNotice}
+      />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { DailyLog, MealItem } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type {
   DailyLogDTO,
+  NutritionReviewDTO,
   PlanExerciseItem,
   XunjiWorkoutSummary,
 } from "@/types/fitness";
@@ -80,6 +81,10 @@ export function serializeDailyLog(
 
   const planItems = safeJsonParse<PlanExerciseItem[]>(log?.planItemsJson, []);
   const workouts = safeJsonParse<XunjiWorkoutSummary[]>(log?.workoutSummary, []);
+  const nutritionReview = safeJsonParse<NutritionReviewDTO | null>(
+    log?.nutritionReviewJson,
+    null
+  );
 
   return {
     date,
@@ -112,6 +117,8 @@ export function serializeDailyLog(
     workoutSyncedAt: log?.workoutSyncedAt?.toISOString() ?? null,
 
     notes: log?.notes ?? null,
+    nutritionReview,
+    nutritionReviewAt: log?.nutritionReviewAt?.toISOString() ?? null,
     meals,
     totals,
   };

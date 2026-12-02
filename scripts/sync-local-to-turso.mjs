@@ -82,6 +82,28 @@ async function applySchema() {
     // 表不存在时忽略
   }
 
+  // 兼容增量升级 DailyLog 新增的可空字段（零数据丢失）
+  try {
+    const dailyCols = await remote.execute(`PRAGMA table_info("DailyLog")`);
+    if (dailyCols.rows.length > 0) {
+      const colNames = new Set(dailyCols.rows.map((r) => String(r.name)));
+      if (!colNames.has("nutritionReviewJson")) {
+        console.log("   - 为云端 DailyLog 添加 nutritionReviewJson 列...");
+        await remote.execute(
+          `ALTER TABLE "DailyLog" ADD COLUMN "nutritionReviewJson" TEXT`
+        );
+      }
+      if (!colNames.has("nutritionReviewAt")) {
+        console.log("   - 为云端 DailyLog 添加 nutritionReviewAt 列...");
+        await remote.execute(
+          `ALTER TABLE "DailyLog" ADD COLUMN "nutritionReviewAt" DATETIME`
+        );
+      }
+    }
+  } catch {
+    // 表不存在时由下方 CREATE TABLE 建表
+  }
+
   const statements = splitSqlStatements(ddl).map((stmt) =>
     stmt
       .replace(/^CREATE TABLE\s+/i, "CREATE TABLE IF NOT EXISTS ")
@@ -176,9 +198,15 @@ async function syncLocalRows() {
   local.close();
 }
 
+const schemaOnly = process.argv.includes("--schema-only");
+
 try {
   await applySchema();
-  await syncLocalRows();
+  if (schemaOnly) {
+    console.log("2/2 已指定 --schema-only，跳过本地行数据同步（保留云端现有全部数据）。");
+  } else {
+    await syncLocalRows();
+  }
   console.log("全部同步完成！云端 FitLog 数据库已就绪。");
 } catch (err) {
   console.error("同步失败：", err);

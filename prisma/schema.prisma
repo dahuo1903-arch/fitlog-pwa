@@ -43,8 +43,10 @@ model DailyLog {
   totalVolume      Float?     // 当日总训练容量 (kg)
   workoutSyncedAt  DateTime?
 
-  notes            String?
-  meals            MealItem[]
+  notes               String?
+  nutritionReviewJson String?    // JSON: NutritionReviewDTO（当日营养缺口与科普反馈缓存）
+  nutritionReviewAt   DateTime?
+  meals               MealItem[]
 
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt

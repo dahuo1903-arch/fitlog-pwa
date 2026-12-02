@@ -47,6 +47,22 @@ export interface MealItemDTO {
   createdAt: string;
 }
 
+export interface NutritionGapItem {
+  nutrient: string; // 如 "Omega-3 脂肪酸（EPA/DHA）"、"镁（Mg）"
+  priority: "high" | "medium" | "tip";
+  whyLacking: string; // 结合今日食谱说明为何可能摄入不足
+  functionRole: string; // 该营养素在身体中的核心功能科普
+  foodSources: string[]; // 具体日常食物来源与参考份量
+}
+
+export interface NutritionReviewDTO {
+  headline: string; // 简短状态标签，如 "高蛋白达标 · 建议补 Omega-3 与钙镁"
+  summary: string; // 1-2 句结合今日全天饮食的整体点评
+  highlights: string[]; // 今日饮食做得好的亮点（1-3 条）
+  missingNutrients: NutritionGapItem[]; // 可能缺乏的营养素/微量元素与科普（3-5 项）
+  nextMealTip: string; // 下一餐或明天的具体微调建议
+}
+
 export interface DailyLogDTO {
   date: string;
   weightKg: number | null;
@@ -78,6 +94,8 @@ export interface DailyLogDTO {
   workoutSyncedAt: string | null;
 
   notes: string | null;
+  nutritionReview: NutritionReviewDTO | null;
+  nutritionReviewAt: string | null;
   meals: MealItemDTO[];
   totals: {
     calories: number;
