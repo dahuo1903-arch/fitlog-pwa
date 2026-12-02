@@ -1,6 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import { getGeminiModel } from "@/lib/gemini-diet";
-import type { DailyLogDTO, NutritionReviewDTO } from "@/types/fitness";
+import type {
+  DailyLogDTO,
+  NutritionReviewDTO,
+  SupplementItemDTO,
+} from "@/types/fitness";
 
 const FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
@@ -82,10 +86,13 @@ const NUTRITION_REVIEW_SCHEMA = {
 } as const;
 
 const SYSTEM_INSTRUCTION = `你是一位严谨、温和、擅长科普的运动营养师，服务于健身记录 App FitLog。
-你的任务是根据用户当天实际摄入的全部食物，分析除了碳水/蛋白质/脂肪之外，身体还可能缺乏哪些关键微量元素与功能性营养（如镁、钙、钾、锌、铁、硒、维生素D/C/B族/A/E/K、Omega-3 脂肪酸、膳食纤维、益生菌/电解质等），并做通俗易懂的营养知识科普。
+你的任务是根据用户当天实际摄入的全部食物，以及用户正在每日服用的常驻补剂清单（如有），综合分析除了碳水/蛋白质/脂肪之外，身体还可能缺乏哪些关键微量元素与功能性营养（如镁、钙、钾、锌、铁、硒、维生素D/K2/C/B族/A/E、Omega-3 脂肪酸、膳食纤维、益生元/电解质等），并做通俗易懂的营养知识科普。
 
 要求：
-1. 必须严格结合用户当天实际吃的食材来判断，不要泛泛套模板。例如：吃了大量彩椒和罗马生菜就不要说缺维C或叶酸，而应指出真正缺失的乳制品(钙)、深海鱼/坚果(Omega-3/维E)、全谷物/豆类/深绿叶(镁/膳食纤维)或维生素D等。
+1. 必须严格结合用户当天实际吃的食材与「已启用常驻补剂」合并计算来判断，不要泛泛套模板：
+   - 若用户已通过常驻补剂补足了某项营养（例如每日吃足量维生素 D3），不要机械重复将其列为缺乏项，而是把重点放到“食物+补剂都尚未覆盖”的真正盲区（例如维生素 K2、钾、维生素 E、膳食纤维多样性、铁、B族、或大重量训练相关的电解质/恢复营养等）；
+   - 但如果用户吃的补剂**有效含量依然明显偏低或吸收形态较弱**（例如低浓度鱼油 EPA+DHA 偏低、氧化镁吸收率低、单粒钙离每日 800-1000mg 仍有明显缺口），可以精准指出“即使算上现有补剂，有效摄入/吸收仍偏低”，并说明如何靠食物或调整来补齐；
+   - 若补剂存在高剂量叠加（如高剂量 D3 叠加复合片里的 D3）需要搭配协同营养（如 K2）或注意服用时机，可在 summary 或 nextMealTip 中温和提醒。
 2. missingNutrients 控制在 3-5 项最有价值的缺口，按重要性从高到低排列（priority: high -> medium -> tip）。
 3. functionRole 必须用清晰、生动、接地气的中文做营养科普，让普通人看完立刻明白“身体缺了它会怎样、补足了对训练/睡眠/精力有什么帮助”。
 4. foodSources 给出 2-4 个具体、常见、带大致份量的食物来源（健身人士友好，避免生僻昂贵食材）。
@@ -102,7 +109,10 @@ function isRetryableGeminiError(error: unknown): boolean {
   );
 }
 
-function buildDailyContextPrompt(daily: DailyLogDTO): string {
+function buildDailyContextPrompt(
+  daily: DailyLogDTO,
+  activeSupplements: SupplementItemDTO[]
+): string {
   const mealTypeMap: Record<string, string> = {
     breakfast: "早餐",
     lunch: "午餐",
@@ -141,11 +151,24 @@ function buildDailyContextPrompt(daily: DailyLogDTO): string {
     );
   }
 
-  return `${contextParts.join("\n")}\n\n今日全部饮食明细：\n${mealLines.join("\n")}\n\n请基于以上真实饮食与身体状态，分析今日可能缺乏的关键微量元素/营养素、解释对应身体功能并给出具体食物来源。`;
+  const supplementSection =
+    activeSupplements.length > 0
+      ? `\n\n用户每日固定服用的常驻补剂（请计入今日总营养评估，避免重复报已补足项；若有效剂量/吸收形态偏弱或存在协同需求如 D3 配 K2 请具体指出）：\n${activeSupplements
+          .map(
+            (s, idx) =>
+              `${idx + 1}. ${s.name}｜剂量/成分：${s.dosage}${
+                s.timing ? `｜服用时机：${s.timing}` : ""
+              }`
+          )
+          .join("\n")}`
+      : "\n\n用户当前未配置任何常驻补剂。";
+
+  return `${contextParts.join("\n")}\n\n今日全部饮食明细：\n${mealLines.join("\n")}${supplementSection}\n\n请综合以上真实饮食、常驻补剂与身体状态，分析今日仍可能缺乏的关键微量元素/营养素、解释对应身体功能并给出具体食物来源。`;
 }
 
 export async function analyzeDailyNutritionWithGemini(
-  daily: DailyLogDTO
+  daily: DailyLogDTO,
+  activeSupplements: SupplementItemDTO[] = []
 ): Promise<NutritionReviewDTO> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -163,7 +186,7 @@ export async function analyzeDailyNutritionWithGemini(
       ? [primaryModel]
       : [primaryModel, FALLBACK_GEMINI_MODEL];
 
-  const prompt = buildDailyContextPrompt(daily);
+  const prompt = buildDailyContextPrompt(daily, activeSupplements);
 
   let interaction: Awaited<ReturnType<typeof ai.interactions.create>> | null =
     null;
@@ -250,5 +273,6 @@ export async function analyzeDailyNutritionWithGemini(
       : [],
     missingNutrients,
     nextMealTip: String(parsed.nextMealTip || "").trim(),
+    consideredSupplements: activeSupplements.map((s) => s.name),
   };
 }

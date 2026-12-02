@@ -61,6 +61,17 @@ export interface NutritionReviewDTO {
   highlights: string[]; // 今日饮食做得好的亮点（1-3 条）
   missingNutrients: NutritionGapItem[]; // 可能缺乏的营养素/微量元素与科普（3-5 项）
   nextMealTip: string; // 下一餐或明天的具体微调建议
+  consideredSupplements?: string[]; // 本次分析已计入的常驻补剂名称列表
+}
+
+export interface SupplementItemDTO {
+  id: string;
+  name: string;
+  dosage: string;
+  timing: string | null;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DailyLogDTO {

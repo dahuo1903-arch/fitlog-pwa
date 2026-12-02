@@ -136,6 +136,7 @@ async function syncLocalRows() {
     "MealItem",
     "WearableConnection",
     "XunjiPlanCache",
+    "UserSupplement",
   ];
 
   for (const table of tables) {

@@ -7,6 +7,7 @@ import {
 } from "@/lib/daily-log";
 import { addDays, formatLocalDate } from "@/lib/date";
 import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini-diet";
+import { getUserSupplements } from "@/lib/supplements";
 import { isXunjiConfiguredForUser } from "@/lib/xunji";
 import { isWhoopConfigured } from "@/lib/whoop";
 import { getLanAccessInfo } from "@/lib/network";
@@ -55,21 +56,23 @@ export default async function HomePage({
     7
   );
 
-  const [initialDaily, monthLogs, connections, xunjiState] = await Promise.all([
-    getDailyLogDTO(today, userId),
-    prisma.dailyLog.findMany({
-      where: {
-        userId,
-        date: { gte: rangeStart, lte: rangeEnd },
-      },
-      include: { meals: { select: { calories: true } } },
-      orderBy: { date: "asc" },
-    }),
-    prisma.wearableConnection.findMany({
-      where: { userId },
-    }),
-    isXunjiConfiguredForUser(userId),
-  ]);
+  const [initialDaily, monthLogs, connections, xunjiState, initialSupplements] =
+    await Promise.all([
+      getDailyLogDTO(today, userId),
+      prisma.dailyLog.findMany({
+        where: {
+          userId,
+          date: { gte: rangeStart, lte: rangeEnd },
+        },
+        include: { meals: { select: { calories: true } } },
+        orderBy: { date: "asc" },
+      }),
+      prisma.wearableConnection.findMany({
+        where: { userId },
+      }),
+      isXunjiConfiguredForUser(userId),
+      getUserSupplements(userId),
+    ]);
 
   const initialMarkers: CalendarDayMarker[] = monthLogs.map((log) => {
     const planItems = safeJsonParse<PlanExerciseItem[]>(log.planItemsJson, []);
@@ -120,6 +123,7 @@ export default async function HomePage({
       initialDaily={initialDaily}
       initialMarkers={initialMarkers}
       initialStatus={initialStatus}
+      initialSupplements={initialSupplements}
       initialNotice={initialNotice}
     />
   );

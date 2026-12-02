@@ -108,3 +108,17 @@ model XunjiPlanCache {
   @@unique([userId, planRef])
   @@index([userId])
 }
+
+// 用户常驻补剂清单（按 userId 隔绝，自动纳入每日营养缺口分析）
+model UserSupplement {
+  id        String   @id @default(cuid())
+  userId    String   @default("local")
+  name      String   // 补剂名称（如 "Omega-3 鱼油"）
+  dosage    String   // 剂量与关键有效成分（如 "1500mg（含375mg EPA+DHA）× 2粒"）
+  timing    String?  // 服用时机（如 "随早晚餐"、"睡前"）
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}

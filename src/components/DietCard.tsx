@@ -12,11 +12,13 @@ import {
   X,
 } from "lucide-react";
 import { NutritionFeedbackPanel } from "@/components/NutritionFeedbackPanel";
-import type { DailyLogDTO } from "@/types/fitness";
+import type { DailyLogDTO, SupplementItemDTO } from "@/types/fitness";
 
 interface DietCardProps {
   daily: DailyLogDTO;
   geminiConfigured: boolean;
+  supplements: SupplementItemDTO[];
+  onSupplementsChange: (supplements: SupplementItemDTO[]) => void;
   onDailyUpdated: (daily: DailyLogDTO) => void;
   onNotice: (text: string, isError?: boolean) => void;
 }
@@ -152,6 +154,8 @@ async function compressImageToBase64(file: File): Promise<{
 export function DietCard({
   daily,
   geminiConfigured,
+  supplements,
+  onSupplementsChange,
   onDailyUpdated,
   onNotice,
 }: DietCardProps) {
@@ -857,10 +861,12 @@ export function DietCard({
         </p>
       )}
 
-      {/* 今日微量元素缺口与营养科普反馈 */}
+      {/* 今日微量元素缺口、常驻补剂与营养科普反馈 */}
       <NutritionFeedbackPanel
         daily={daily}
         geminiConfigured={geminiConfigured}
+        supplements={supplements}
+        onSupplementsChange={onSupplementsChange}
         onDailyUpdated={onDailyUpdated}
         onNotice={onNotice}
       />

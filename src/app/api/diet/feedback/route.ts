@@ -5,6 +5,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { ensureDailyLog, getDailyLogDTO } from "@/lib/daily-log";
 import { isValidDateStr } from "@/lib/date";
 import { analyzeDailyNutritionWithGemini } from "@/lib/gemini-nutrition";
+import { getUserSupplements } from "@/lib/supplements";
 
 const feedbackRequestSchema = z.object({
   date: z.string(),
@@ -24,7 +25,10 @@ export async function POST(request: Request) {
 
     const { date } = parsed.data;
     await ensureDailyLog(date, userId);
-    const currentDaily = await getDailyLogDTO(date, userId);
+    const [currentDaily, allSupplements] = await Promise.all([
+      getDailyLogDTO(date, userId),
+      getUserSupplements(userId),
+    ]);
 
     if (currentDaily.meals.length === 0) {
       return NextResponse.json(
@@ -33,7 +37,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const review = await analyzeDailyNutritionWithGemini(currentDaily);
+    const activeSupplements = allSupplements.filter((s) => s.enabled);
+    const review = await analyzeDailyNutritionWithGemini(
+      currentDaily,
+      activeSupplements
+    );
 
     await prisma.dailyLog.update({
       where: { userId_date: { userId, date } },

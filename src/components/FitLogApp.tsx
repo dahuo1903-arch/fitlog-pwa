@@ -12,12 +12,14 @@ import type {
   CalendarDayMarker,
   DailyLogDTO,
   IntegrationStatusDTO,
+  SupplementItemDTO,
 } from "@/types/fitness";
 
 interface FitLogAppProps {
   initialDaily: DailyLogDTO;
   initialMarkers: CalendarDayMarker[];
   initialStatus: IntegrationStatusDTO;
+  initialSupplements: SupplementItemDTO[];
   initialNotice?: { text: string; isError?: boolean } | null;
 }
 
@@ -40,6 +42,7 @@ export function FitLogApp({
   initialDaily,
   initialMarkers,
   initialStatus,
+  initialSupplements,
   initialNotice = null,
 }: FitLogAppProps) {
   const [selectedDate, setSelectedDate] = useState(initialDaily.date);
@@ -48,6 +51,8 @@ export function FitLogApp({
     indexMarkers(initialMarkers)
   );
   const [status, setStatus] = useState<IntegrationStatusDTO>(initialStatus);
+  const [supplements, setSupplements] =
+    useState<SupplementItemDTO[]>(initialSupplements);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [syncingWhoop, setSyncingWhoop] = useState(false);
   const [loadingDate, setLoadingDate] = useState(false);
@@ -302,6 +307,8 @@ export function FitLogApp({
       <DietCard
         daily={daily}
         geminiConfigured={status.geminiConfigured}
+        supplements={supplements}
+        onSupplementsChange={setSupplements}
         onDailyUpdated={handleDailyUpdated}
         onNotice={showNotice}
       />
