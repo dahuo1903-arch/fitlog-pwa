@@ -2,13 +2,13 @@
 
 ## 1. Design Philosophy
 - **Minimal, low-friction daily logging first.** Avoid visual clutter, heavy charts, or unrequested social features.
-- **Home screen strictly centers on 5 blocks**:
+- **Home screen strictly centers on 5 blocks (in exact display order)**:
   1. Calendar (date switcher + activity dots)
-  2. Today's Diet (Gemini text/photo nutrition parser + quick manual entry)
-  3. Workout Plan (Xunji plan & workout sync + quick manual daily plan)
-  4. Body Weight (daily kg entry)
-  5. Sleep Duration (manual entry or WHOOP auto-sync)
-- **Extensible for future multi-user & Apple Watch**: `DailyLog` and `WearableConnection` carry `userId` (default `"local"`) and `source` fields (`"manual" | "whoop" | "apple_watch"`).
+  2. Workout Plan (Xunji plan & workout sync + quick manual daily plan)
+  3. Today's Diet (Gemini text/photo/voice nutrition parser + quick manual entry + daily micronutrient gap feedback & education + daily supplements tracker)
+  4. Body Weight (daily kg entry, placed in bottom row)
+  5. Sleep Duration (manual entry or WHOOP auto-sync, placed in bottom row)
+- **Extensible for multi-user & Apple Watch**: `DailyLog`, `WearableConnection`, `XunjiPlanCache`, and `UserSupplement` carry `userId` (default `"local"`, passwordless per-visitor isolated spaces via signed `fitlog_space` cookie) and `source` fields (`"manual" | "whoop" | "apple_watch"`).
 
 ## 2. Tech Stack
 - Framework: Next.js (App Router) + TypeScript + Tailwind CSS v4
@@ -27,6 +27,7 @@
      - Workouts: `POST https://trains.xunjiapp.cn/api_trains_for_llm_v2` with `{ schema_version: "train_open_api_v2", datestr, include_full_data: true }`.
      - Plans: `POST https://api.xunjiapp.cn/open/plan/query_gzip` with `{ schema_version: "plan_open_api_v1", action: "list" | "get" }`.
    - Always cache into SQLite (`DailyLog`, `XunjiPlanCache`) to respect Xunji's 30s read rate limits; never auto-fetch on every render.
+   - Display synced workout sets grouped by consecutive weight × reps (e.g. `5组×8次 100kg`), never display max/peak weight.
    - Never estimate calories from Xunji volume (avoid double-counting with WHOOP / Apple Watch).
 3. **WHOOP Developer API v2 (`/api/whoop/*`)**:
    - OAuth 2.0 Authorization Code flow (`https://api.prod.whoop.com/oauth/oauth2/auth` & `/token`) with scopes: `offline read:sleep read:cycles read:recovery read:workout read:body_measurement read:profile`.
